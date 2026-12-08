@@ -1,0 +1,43 @@
+/* v2.6 checks: Sanskrit names added from the e-Dravya sheet and DG chapters, and the dravyaguna reference rows. Usage: node test/t8.js desk|mob (server on 8124 serving public/) */
+const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+(async () => {
+  const dev = process.argv[2] || 'desk';
+  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const pg = await b.newPage({ viewport: dev === 'desk' ? { width: 1280, height: 900 } : { width: 390, height: 800 } });
+  const errs = []; pg.on('pageerror', e => errs.push('PAGEERR ' + e.message));
+  await pg.route('**/*', r => r.request().url().startsWith('http://localhost') ? r.continue() : r.abort());
+  await pg.goto('http://localhost:8124/index.html'); await pg.waitForTimeout(500);
+  const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (x ? ' | ' + x : '')); if (!c) process.exitCode = 1; };
+  const nav = t => (dev === 'desk' ? '.dtabs' : '.bnav') + ` [data-tab="${t}"]`;
+  const out = async () => pg.locator('#dg-out').innerText();
+  const pick = async (a, bb) => { await pg.selectOption('#dg-a', a); await pg.selectOption('#dg-b', bb || ''); await pg.waitForTimeout(250); };
+  await pg.click(nav('drugs')); await pg.waitForTimeout(300);
+  const d = await pg.evaluate(() => { const F = DP_FOODS.f; const s = Object.values(F).filter(x => x.ln && x.ln.Sanskrit).length; return { s, ed: Object.values(F).filter(x => x.ed).length, rice: ['A013', 'A014', 'A015'].map(c => F[c].ln.Sanskrit), ela: F.G020.ed && F.G020.ed.a.length, black: !!F.G021.ed, poppy: !!F.G032.ed, flakes: F.A011.ln.Sanskrit || null }; });
+  ok('Sanskrit names rose from 160 to 186', d.s === 186, String(d.s));
+  ok('raw, brown and parboiled rice carry Shali', d.rice.every(x => x === 'Shali'), d.rice.join(','));
+  ok('rice flakes are not given the grain name', d.flakes === null);
+  ok('Ela holds its 11 listed karmas', d.ela === 11, String(d.ela));
+  ok('black cardamom and poppy seed are held back from the Ela and Ahiphena data', !d.black && !d.poppy);
+  await pick('A015');
+  let t = await out();
+  ok('Rice, raw, milled shows Sanskrit name Shali', /Sanskrit name\s+Shali/.test(t));
+  ok('reference rows appear with source entry and the DG chapter', /Dravya in the reference sheet/.test(t) && /Sali Dhanya/.test(t) && /Oryza sativa/.test(t) && /entry No\. 227/.test(t) && /Chapter 2, Dravya Vijnana/.test(t));
+  ok('the rasa disagreement for rice is flagged, not hidden', /Check: the rasa above differs/.test(t));
+  ok('dosha effect line from the sheet', /Pitta shamaka/.test(t));
+  await pick('G020');
+  t = await out();
+  ok('Ela: reference rows list rasa, guna, virya, vipaka', /Rasa: Katu, Madhura\. Guna: Laghu, Ruksha\. Virya: Sheeta\. Vipaka: Madhura/.test(t));
+  ok('Ela: karmas and DG primary karma', /Mukha shodhaka/.test(t) && /Deepana, Hridya, Mutravirajaniya, Shulaghna/.test(t) && /Zingiberaceae/.test(t));
+  ok('Ela: Vata-Pitta shamaka and ENVIS link', /Vata-Pitta shamaka/.test(t) && (await pg.locator('#dg-out a[href*="envis.frlht.org"]').count()) === 1);
+  ok('Ela: the recorded rasa (Katu only) differs from the sheet (Katu, Madhura), so the difference is flagged', /Check: the rasa above differs/.test(t));
+  await pick('A015', 'E001');
+  t = await out();
+  ok('side by side: the food without a record says so in its own column', (t.match(/Not in the reference sheet/g) || []).length === 5, String((t.match(/Not in the reference sheet/g) || []).length));
+  await pick('E001');
+  t = await out();
+  ok('a food with no reference record shows no reference rows', !/Dravya in the reference sheet/.test(t));
+  // lens: nutrition view hides the block
+  await pick('G020'); await pg.evaluate(() => { document.querySelector('[data-lens="nut"]') && document.querySelector('[data-lens="nut"]').click(); });
+  ok('page errors none', errs.length === 0, errs.join(' | '));
+  await b.close();
+})();

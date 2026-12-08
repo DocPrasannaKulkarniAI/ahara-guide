@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ahara Guide: food photograph review</title>
+<style>
+  :root { --ink:#1d2a24; --ink2:#46544c; --rule:#cfd8d2; --leaf:#1d6a45; --paper:#f6f8f5; --surface:#fff; --gold:#8a5a00; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
+  header { padding: 14px 20px; background: var(--leaf); color: #fff; }
+  header h1 { margin: 0; font-size: 20px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px 20px 60px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 10px 0; }
+  input, select, button { font: inherit; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); color: var(--ink); }
+  button { cursor: pointer; font-weight: 700; }
+  button.primary { background: var(--leaf); color: #fff; border-color: var(--leaf); }
+  .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .cand { border: 2px solid var(--rule); border-radius: 10px; overflow: hidden; background: var(--surface); text-align: left; padding: 0; font-weight: 400; }
+  .cand img { width: 100%; height: 150px; object-fit: cover; display: block; background: #e8eee9; }
+  .cand div { padding: 6px 8px; font-size: 12.5px; color: var(--ink2); }
+  .cand:hover, .cand:focus-visible { border-color: var(--leaf); outline: none; }
+  .cand.sel { border-color: var(--leaf); box-shadow: 0 0 0 3px #bfe3cf; }
+  .small { font-size: 13px; color: var(--ink2); }
+  .ok { color: var(--leaf); font-weight: 700; }
+  label { display: block; font-size: 13px; font-weight: 700; margin-top: 8px; }
+  label input, label select { width: 100%; font-weight: 400; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+</style>
+</head>
+<body>
+<header><h1>Ahara Guide: food photograph review</h1></header>
+<main>
+  <p class="small">Open this file through a local server from the project folder (for example <code>python -m http.server 8130</code>, then <code>http://localhost:8130/tools/image-review.html</code>), with internet access. Pick a food, choose the photograph that really shows it, and move on. When you finish, press <strong>Download images.js</strong> and replace <code>public/assets/data/images.js</code>. Approved photographs lose the "automatic match" label in the app. Only free-licence files (CC BY, CC BY-SA, CC0, public domain) are offered from Wikimedia Commons. For stock photographs, use the form under the candidates and enter the details from the photo's own page.</p>
+  <div class="bar">
+    <label style="margin:0">Group <select id="grp"></select></label>
+    <label style="margin:0">Show <select id="flt"><option value="todo">Not yet approved</option><option value="all">All foods</option><option value="done">Approved only</option></select></label>
+    <label style="margin:0">Find <input id="q" placeholder="food name"></label>
+    <span class="small" id="prog"></span>
+  </div>
+  <div class="bar"><button id="prev">Previous</button><button id="next">Next</button><button id="dl" class="primary">Download images.js</button><span class="small" id="msg"></span></div>
+  <div class="card" id="cur"></div>
+  <div class="card"><strong>Stock photograph (Unsplash, Pexels or Pixabay)</strong>
+    <div class="row2">
+      <div><label>Direct image URL (https)<input id="s-u" placeholder="https://images.pexels.com/..."></label></div>
+      <div><label>Photo page URL (https)<input id="s-p" placeholder="https://www.pexels.com/photo/..."></label></div>
+      <div><label>Photographer<input id="s-a"></label></div>
+      <div><label>Site<select id="s-s"><option value="pexels">Pexels</option><option value="unsplash">Unsplash</option><option value="pixabay">Pixabay</option></select></label></div>
+      <div><label>Licence name<input id="s-l" placeholder="Pexels License"></label></div>
+      <div><label>Licence URL<input id="s-lu" placeholder="https://www.pexels.com/license/"></label></div>
+    </div>
+    <p><button id="s-ok" class="primary">Use this stock photograph for the food above</button></p>
+  </div>
+</main>
+<script src="../public/assets/data/foods.js"></script>
+<script src="../public/assets/data/images.js"></script>
+<script src="../public/assets/js/foodimg.js"></script>
+<script>
+(function () {
+  'use strict';
+  var F = window.DP_FOODS.f, FI = window.DP_FOODIMG, KEY = 'ahara-img-review-v1';
+  var approved = {}; try { approved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  Object.keys(window.DP_IMAGES || {}).forEach(function (k) { if (!approved[k]) approved[k] = window.DP_IMAGES[k]; });
+  var skipped = {}, list = [], pos = 0, cands = [], $ = function (s) { return document.querySelector(s); };
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(approved)); } catch (e) {} }
+  function names(code) {
+    var n = F[code].n || '', m = n.match(/\(([^()]*)\)\s*$/), bot = m ? m[1].trim() : '';
+    return { english: n.replace(/\s*\([^()]*\)\s*$/, '').trim(), botanical: bot };
+  }
+  var groups = {}; Object.keys(F).forEach(function (c) { groups[F[c].g] = 1; });
+  $('#grp').innerHTML = '<option value="">All groups</option>' + Object.keys(groups).sort().map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
+  function build() {
+    var g = $('#grp').value, fl = $('#flt').value, q = $('#q').value.toLowerCase();
+    list = Object.keys(F).filter(function (c) {
+      if (g && F[c].g !== g) return false;
+      if (fl === 'todo' && approved[c]) return false;
+      if (fl === 'done' && !approved[c]) return false;
+      return !q || F[c].n.toLowerCase().indexOf(q) >= 0;
+    });
+    pos = Math.min(pos, Math.max(0, list.length - 1)); show();
+  }
+  function progress() { $('#prog').textContent = Object.keys(approved).length + ' approved of ' + Object.keys(F).length + ' foods; ' + list.length + ' in this view'; }
+  function show() {
+    progress();
+    var c = list[pos], el = $('#cur');
+    if (!c) { el.innerHTML = 'No food in this view.'; return; }
+    var n = names(c), a = approved[c];
+    el.innerHTML = '<h2 style="margin:0">' + esc(n.english) + ' <span class="small">(' + esc(c) + ', ' + (pos + 1) + ' of ' + list.length + ')</span></h2>' +
+      '<div class="small">' + (n.botanical ? 'Botanical name: <em>' + esc(n.botanical) + '</em>. ' : '') + esc(F[c].g) + '</div>' +
+      (a ? '<p class="ok">Approved: ' + esc(a.s === 'commons' || !a.s ? a.f : a.p) + ' <button id="rm">Remove approval</button></p>' : '') +
+      '<div class="bar"><input id="own" placeholder="search Wikimedia Commons with your own words" size="40"><button id="own-go">Search</button></div>' +
+      '<div class="grid" id="grid"><span class="small">Searching...</span></div>';
+    $('#own-go').onclick = function () { run([$('#own').value]); };
+    if (a) $('#rm').onclick = function () { delete approved[c]; save(); show(); };
+    run(FI.queries(FI.parse(n.english, n.botanical)));
+  }
+  function run(qs) {
+    var c = list[pos], seen = {}, out = [];
+    qs.filter(Boolean).reduce(function (p, q) {
+      return p.then(function () { return FI.search(q, 10).then(function (l) { l.filter(FI.acceptable).forEach(function (x) { if (!seen[x.title]) { seen[x.title] = 1; out.push(x); } }); }); });
+    }, Promise.resolve()).then(function () {
+      if (list[pos] !== c) return; cands = out.slice(0, 15);
+      $('#grid').innerHTML = cands.length ? cands.map(function (x, i) {
+        return '<button class="cand' + (approved[c] && approved[c].f === x.title.replace(/^File:/, '') ? ' sel' : '') + '" data-i="' + i + '"><img src="' + esc(x.thumb) + '" alt=""><div><strong>' + esc(x.title.replace(/^File:/, '')) + '</strong><br>' + esc(x.author.slice(0, 40)) + '<br>' + esc(x.lic) + '</div></button>';
+      }).join('') : '<span class="small">No free-licence candidates. Try your own search words or use a stock photograph.</span>';
+    }).catch(function () { $('#grid').innerHTML = '<span class="small">Could not reach Wikimedia Commons. Check the internet connection.</span>'; });
+  }
+  $('#cur').addEventListener('click', function (e) {
+    var b = e.target.closest('.cand'); if (!b) return;
+    var c = list[pos], x = cands[+b.dataset.i];
+    approved[c] = { s: 'commons', f: x.title.replace(/^File:/, ''), a: x.author, l: x.lic, lu: x.licUrl, p: x.page };
+    save(); $('#msg').textContent = 'Approved ' + names(c).english; show();
+  });
+  $('#s-ok').onclick = function () {
+    var c = list[pos]; if (!c) return;
+    var u = $('#s-u').value.trim(), p = $('#s-p').value.trim(), l = $('#s-l').value.trim(), lu = $('#s-lu').value.trim();
+    if (!/^https:\/\//.test(u) || !/^https:\/\//.test(p) || !$('#s-a').value.trim() || !l) { $('#msg').textContent = 'Enter an https image URL, an https photo page, the photographer and the licence name.'; return; }
+    approved[c] = { s: $('#s-s').value, u: u, p: p, a: $('#s-a').value.trim(), l: l, lu: /^https:\/\//.test(lu) ? lu : '' };
+    ['#s-u', '#s-p', '#s-a', '#s-l', '#s-lu'].forEach(function (s) { $(s).value = ''; }); save(); $('#msg').textContent = 'Stock photograph saved'; show();
+  };
+  $('#prev').onclick = function () { if (pos > 0) { pos--; show(); } };
+  $('#next').onclick = function () { if (pos < list.length - 1) { pos++; show(); } };
+  ['#grp', '#flt'].forEach(function (s) { $(s).onchange = function () { pos = 0; build(); }; });
+  $('#q').oninput = function () { pos = 0; build(); };
+  $('#dl').onclick = function () {
+    var keys = Object.keys(approved).sort(), body = '{\n' + keys.map(function (k) { return '  ' + JSON.stringify(k) + ': ' + JSON.stringify(approved[k]); }).join(',\n') + '\n}';
+    var txt = '/* Approved food photographs, written by tools/image-review.html (' + new Date().toLocaleDateString('en-GB') + ').\n   Commons entry: {s:\'commons\', f, a, l, lu, p}. Stock entry: {s:\'unsplash\'|\'pexels\'|\'pixabay\', u, p, a, l, lu}.\n   Foods with no entry are looked up live on Wikimedia Commons and labelled as automatic matches. Set auto to false to show only approved photographs. */\n' +
+      'window.DP_IMAGES = ' + body + ';\nwindow.DP_IMAGES_CFG = { auto: true };\n';
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/javascript' })); a.download = 'images.js'; document.body.appendChild(a); a.click(); a.remove();
+    $('#msg').textContent = keys.length + ' approved foods written to images.js';
+  };
+  build();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ahara Guide</title>
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="What to eat and why, by Ritu, Desha, Prakriti, present weather and health condition, in Ayurvedic and nutrition terms.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%231f4d36%27/%3E%3Ccircle cx=%2716%27 cy=%2717%27 r=%279%27 fill=%27%23e0a526%27/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/ahara.css">
+</head>
+<body data-tab="profile">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="ag-top">
+    <div class="ag-top-in">
+      <div class="ag-brand"><span class="ag-logo" aria-hidden="true">&#127807;</span><div><h1>Ahara Guide</h1><p>What to eat, and why, for your place, season and body</p></div></div>
+      <button type="button" class="themebtn" id="themebtn" aria-label="Colour theme" title="Colour theme"><span aria-hidden="true">&#9680;</span> <span class="tl">Auto</span></button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="side" id="side" aria-label="Your details"></aside>
+    <main class="main" id="main">
+      <nav class="dtabs" role="tablist" aria-label="Sections">
+        <button role="tab" data-tab="week" aria-selected="true">This week</button>
+        <button role="tab" data-tab="drugs" aria-selected="false">Food Guide</button>
+        <button role="tab" data-tab="eat" aria-selected="false">What to eat</button>
+        <button role="tab" data-tab="menu" aria-selected="false">Menu plan</button>
+        <button role="tab" data-tab="recipes" aria-selected="false">Recipes</button>
+        <button role="tab" data-tab="book" aria-selected="false">Textbook</button>
+        <button role="tab" data-tab="refs" aria-selected="false">Method and references</button>
+      </nav>
+      <div id="empty" class="card empty-card"><h2>Welcome</h2><p class="lede">Fill in your details on the left (on a phone, in the Profile tab below) and press <strong>Get my guide</strong>. You will get advice for the week, a list of foods to eat more of, limit and avoid with the reason for each, and a day-wise menu.</p><p class="small muted">This is general dietary guidance for healthy adults and for people with the listed conditions. It is not a substitute for a physician or dietitian.</p></div>
+      <section class="panel" id="panel-week" hidden></section>
+      <section class="panel" id="panel-eat" hidden></section>
+      <section class="panel" id="panel-menu" hidden></section>
+      <section class="panel" id="panel-recipes" hidden></section>
+      <section class="panel" id="panel-drugs" hidden></section>
+      <section class="panel" id="panel-book" hidden></section>
+      <section class="panel" id="panel-refs" hidden></section>
+    </main>
+  </div>
+
+  <nav class="bnav" aria-label="Sections">
+    <button data-tab="profile" aria-selected="true"><span aria-hidden="true">&#9776;</span>Profile</button>
+    <button data-tab="week" aria-selected="false"><span aria-hidden="true">&#9729;</span>Week</button>
+    <button data-tab="drugs" aria-selected="false"><span aria-hidden="true">&#127807;</span>Food</button>
+    <button data-tab="eat" aria-selected="false"><span aria-hidden="true">&#127858;</span>Eat</button>
+    <button data-tab="menu" aria-selected="false"><span aria-hidden="true">&#128197;</span>Menu</button>
+    <button data-tab="recipes" aria-selected="false"><span aria-hidden="true">&#127859;</span>Recipes</button>
+    <button data-tab="book" aria-selected="false"><span aria-hidden="true">&#128220;</span>Book</button>
+    <button data-tab="refs" aria-selected="false"><span aria-hidden="true">&#128214;</span>Method</button>
+  </nav>
+
+  <button type="button" id="rback" class="rback noprint" hidden></button>
+
+  <script>window.DP_CONFIG = { weatherKey: "" };</script>
+  <script src="assets/data/foods.js"></script>
+  <script src="assets/data/dgx.js"></script>
+  <script src="assets/data/dishes.js"></script>
+  <script src="assets/data/disease.js"></script>
+  <script src="assets/data/book.js"></script>
+  <script src="assets/data/disease_book.js"></script>
+  <script src="assets/data/akal.js"></script>
+  <script src="assets/data/varga.js"></script>
+  <script src="assets/data/conditions.js"></script>
+  <script src="assets/data/refnotes.js"></script>
+  <script src="assets/data/verses.js"></script>
+  <script src="assets/data/glossary.js"></script>
+  <script src="assets/js/bookfilter.js"></script>
+  <script src="assets/js/engine.js"></script>
+  <script src="assets/js/guide.js"></script>
+  <script src="assets/js/drugs.js"></script>
+  <script src="assets/data/images.js"></script>
+  <script src="assets/js/foodimg.js"></script>
+  <script src="assets/js/recipes.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
